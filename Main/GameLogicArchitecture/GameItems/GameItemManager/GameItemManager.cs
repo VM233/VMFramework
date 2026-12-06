@@ -193,6 +193,25 @@ namespace VMFramework.GameLogicArchitecture
             failures.ThrowIfFailed();
         }
 
+        /// <summary>Grows an idle reserve by at most one item and returns whether it added an item.</summary>
+        public bool PrewarmOne(string id, int reserve)
+        {
+            if (reserve <= 0) return false;
+            if (!pools.TryGetValue(id, out var pool)) pool = CreatePool(id);
+            if (reserve > pool.Capacity) throw new ArgumentOutOfRangeException(nameof(reserve));
+            if (pool.Count >= reserve) return false;
+
+            var item = materialization.Rent(pool, GameItemInitializationKind.AuthoredDefaults, createNew: true);
+            try { OnGameItemCreated?.Invoke(item); }
+            catch (Exception primary)
+            {
+                RetireUnpublished(pool, item, primary, "prewarm.one.return");
+                throw;
+            }
+
+            return pool.Return(item, publishRetirementHandler);
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void PrewarmUntil(string id, int count)
         {

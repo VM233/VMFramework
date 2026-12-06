@@ -200,6 +200,30 @@ namespace VMFramework.Tests
         }
 
         [Test]
+        public void OneItemPrewarmNeverBorrowsAnExistingIdleItem()
+        {
+            Assert.That(manager.PrewarmOne(id, 2), Is.True);
+            var earlier = created[0];
+            IGameItem acquiredDuringPublication = null;
+            Action<IGameItem> subscriber = item =>
+            {
+                if (ReferenceEquals(item, earlier)) return;
+                acquiredDuringPublication = manager.Get(id);
+            };
+            manager.OnGameItemCreated += subscriber;
+            Assert.That(manager.PrewarmOne(id, 2), Is.True);
+            manager.OnGameItemCreated -= subscriber;
+
+            Assert.That(acquiredDuringPublication, Is.SameAs(earlier));
+            Assert.That(earlier.IsDestroyed, Is.False);
+            Assert.That(created, Has.Count.EqualTo(2));
+            Assert.That(created[1].IsDestroyed, Is.True);
+            manager.Return(earlier);
+            Assert.That(manager.PrewarmOne(id, 2), Is.False);
+            Assert.That(created, Has.Count.EqualTo(2));
+        }
+
+        [Test]
         public void PrewarmPublicationFailureRetiresTheCurrentAndEarlierRentals()
         {
             var primary = new InvalidOperationException("second notification");

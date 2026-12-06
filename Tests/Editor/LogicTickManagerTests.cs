@@ -139,6 +139,41 @@ namespace VMFramework.Tests
         }
 
         [Test]
+        public void AnOverBudgetFrameLeavesCompleteTicksForLaterFrames()
+        {
+            manager.SetTickGap(0.25);
+            manager.StartTick();
+            var simulated = new List<ulong>();
+            manager.OnSimulationTick += () => simulated.Add(manager.Tick);
+
+            Assert.That(manager.AdvanceTimeUntil(0.8, 0), Is.EqualTo(1));
+            Assert.That(manager.TimeLeftOver, Is.EqualTo(0.55).Within(0.000001));
+            manager.StopTick();
+            Assert.That(manager.AdvanceTimeUntil(0.25, 0), Is.Zero);
+            Assert.That(manager.TimeLeftOver, Is.EqualTo(0.55).Within(0.000001));
+            manager.StartTick();
+            Assert.That(manager.AdvanceTimeUntil(0.05, 0), Is.EqualTo(1));
+            Assert.That(manager.AdvanceTime(0.05), Is.EqualTo(1));
+
+            CollectionAssert.AreEqual(new ulong[] { 1, 2, 3 }, simulated);
+            Assert.That(manager.TimeLeftOver, Is.EqualTo(0.15).Within(0.000001));
+        }
+
+        [Test]
+        public void PauseDuringAnAdmittedTickCompletesItsSimulationAndRetainsTheRest()
+        {
+            manager.SetTickGap(0.25);
+            manager.StartTick();
+            manager.OnTick += manager.StopTick;
+            int simulated = 0;
+            manager.OnSimulationTick += () => simulated++;
+
+            Assert.That(manager.AdvanceTimeUntil(0.75, double.PositiveInfinity), Is.EqualTo(1));
+            Assert.That(simulated, Is.EqualTo(1));
+            Assert.That(manager.TimeLeftOver, Is.EqualTo(0.5));
+        }
+
+        [Test]
         public void RecursiveTickAdvancementIsRejected()
         {
             manager.OnTick += manager.IncreaseTick;

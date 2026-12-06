@@ -7,7 +7,9 @@ Count and the collection enumerator describe individual registrations.
 GetCombinedCallbacks returns the live, read-only priority-group view: one
 multicast delegate per ascending priority, with registration order preserved
 inside each group. A saved multicast delegate is an immutable invocation
-snapshot. Mutation invalidates an active group-view enumerator, as before.
+snapshot. Mutation invalidates an active group-view enumerator. Iterating the
+concrete view uses a value enumerator and indexes the existing sorted groups.
+IEnumerable callers can consume the same view through its collection interfaces.
 
 The registration list is the only membership authority. A group publishes its
 combined delegate lazily when first enumerated, then reuses it until Add or
@@ -29,8 +31,10 @@ event dispatcher, changed pool lifetime, delayed gameplay or native warmup.
 Static Cost Ledger before executable writes: for N registrations containing M
 total multicast invocation entries, eager sequential composition copies prefixes
 with quadratic cost for single-entry callbacks. Registration now uses dictionary
-lookup, a sorted priority lookup and amortized list append; it does not compose
-a delegate. One changed group's publication performs N-1 combinations across
+lookup, binary search followed by up to P group shifts for P distinct priorities,
+and amortized list append. It does not compose a delegate. Each dispatch walks
+P indexed groups with no allocation when using the concrete enumerator. One
+changed group's publication performs N-1 combinations across
 ceil(log2(N)) balanced levels, copying at most M*ceil(log2(N)) invocation entries.
 Its stack depth is ceil(log2(N)); unchanged publication reuses its delegate.
 Remove performs one linear list search and invalidation. All storage is bounded

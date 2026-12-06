@@ -11,19 +11,20 @@ namespace VMFramework.GameEvents
         public int Count => priorityLookup.Count;
 
         [ShowInInspector]
-        protected readonly SortedDictionary<int, CallbackGroup> callbacks = new();
+        private readonly SortedList<int, CallbackGroup> callbacks = new();
 
         [ShowInInspector]
         protected readonly Dictionary<TDelegate, int> priorityLookup = new();
 
         private readonly CombinedCallbackCollection combinedCallbacks;
+        private int version;
 
         public PriorityEvents()
         {
             combinedCallbacks = new CombinedCallbackCollection(this);
         }
 
-        public IReadOnlyCollection<TDelegate> GetCombinedCallbacks()
+        public CombinedCallbackCollection GetCombinedCallbacks()
         {
             return combinedCallbacks;
         }
@@ -32,6 +33,7 @@ namespace VMFramework.GameEvents
         {
             callbacks.Clear();
             priorityLookup.Clear();
+            version++;
         }
 
         public void Add(int priority, TDelegate callback)
@@ -53,6 +55,7 @@ namespace VMFramework.GameEvents
 
             group.Add(callback);
             callbacks[priority] = group;
+            version++;
         }
 
         public void Remove(TDelegate callback)
@@ -69,6 +72,7 @@ namespace VMFramework.GameEvents
 
             var group = callbacks[priority];
             group.Remove(callback);
+            version++;
 
             if (group.Count == 0)
             {
@@ -76,7 +80,6 @@ namespace VMFramework.GameEvents
                 return;
             }
 
-            callbacks[priority] = group;
         }
 
         public IEnumerator<TDelegate> GetEnumerator()
@@ -89,7 +92,7 @@ namespace VMFramework.GameEvents
             return GetEnumerator();
         }
 
-        protected sealed class CallbackGroup
+        private sealed class CallbackGroup
         {
             private readonly List<TDelegate> registrations = new();
             private TDelegate combined;
@@ -129,26 +132,67 @@ namespace VMFramework.GameEvents
             }
         }
 
-        private sealed class CombinedCallbackCollection : IReadOnlyCollection<TDelegate>
+        public sealed class CombinedCallbackCollection : IReadOnlyCollection<TDelegate>
         {
             private readonly PriorityEvents<TDelegate> owner;
 
-            public CombinedCallbackCollection(PriorityEvents<TDelegate> owner)
+            internal CombinedCallbackCollection(PriorityEvents<TDelegate> owner)
             {
                 this.owner = owner;
             }
 
             public int Count => owner.callbacks.Count;
 
-            public IEnumerator<TDelegate> GetEnumerator()
-            {
-                foreach (var pair in owner.callbacks)
-                {
-                    yield return pair.Value.GetCombinedCallback();
-                }
-            }
+            public Enumerator GetEnumerator() => new(owner);
 
+            IEnumerator<TDelegate> IEnumerable<TDelegate>.GetEnumerator() => GetEnumerator();
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public struct Enumerator : IEnumerator<TDelegate>
+            {
+                private readonly PriorityEvents<TDelegate> owner;
+                private int version;
+                private int index;
+                private bool completed;
+
+                public TDelegate Current { get; private set; }
+                object IEnumerator.Current => Current;
+
+                internal Enumerator(PriorityEvents<TDelegate> owner)
+                {
+                    this.owner = owner;
+                    version = 0;
+                    index = -1;
+                    completed = false;
+                    Current = null;
+                }
+
+                public bool MoveNext()
+                {
+                    if (completed) return false;
+                    if (index == -1) version = owner.version;
+
+                    if (version != owner.version)
+                    {
+                        completed = true;
+                        throw new InvalidOperationException("Priority event registrations changed during enumeration.");
+                    }
+
+                    index++;
+                    if (index >= owner.callbacks.Count)
+                    {
+                        completed = true;
+                        Current = null;
+                        return false;
+                    }
+
+                    Current = owner.callbacks.Values[index].GetCombinedCallback();
+                    return true;
+                }
+
+                void IEnumerator.Reset() => throw new NotSupportedException();
+                void IDisposable.Dispose() { }
+            }
         }
     }
 }

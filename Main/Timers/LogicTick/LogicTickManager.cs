@@ -4,6 +4,7 @@ using Sirenix.OdinInspector;
 using Unity.Profiling;
 using UnityEngine;
 using VMFramework.Procedure;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace VMFramework.Timers
 {
@@ -76,6 +77,7 @@ namespace VMFramework.Timers
 
         private bool isIncreasingTick;
         private float admittedTickDeltaTime;
+        private double updateBudgetTimestampTicks = double.PositiveInfinity;
 
         protected override void Awake()
         {
@@ -162,10 +164,18 @@ namespace VMFramework.Timers
                 return;
             }
 
-            AdvanceTime(Time.deltaTime);
+            double deadline = double.IsPositiveInfinity(updateBudgetTimestampTicks)
+                ? double.PositiveInfinity : Stopwatch.GetTimestamp() + updateBudgetTimestampTicks;
+            AdvanceTimeUntil(Time.deltaTime, deadline);
         }
 
-        public int AdvanceTime(double deltaTime)
+        public int AdvanceTime(double deltaTime) => AdvanceTimeUntil(deltaTime, double.PositiveInfinity);
+
+        /// <summary>
+        /// Advances complete ticks and retains any elapsed time left when the frame deadline is reached.
+        /// The deadline uses the Stopwatch clock. One due tick can run even if the deadline has passed.
+        /// </summary>
+        internal int AdvanceTimeUntil(double deltaTime, double deadlineTimestamp)
         {
             if (double.IsNaN(deltaTime) ||
                 double.IsInfinity(deltaTime) ||
@@ -183,13 +193,15 @@ namespace VMFramework.Timers
 
             TimeLeftOver += deltaTime;
             var advancedTickCount = 0;
-            while (true)
+            while (IsTicking)
             {
                 // A tick callback may deliberately change the cadence. The elapsed time paid by
                 // the current tick must remain the gap that admitted it; the new gap applies to
                 // the next scheduler decision.
                 var admittedTickGap = TickGap;
-                if (TimeLeftOver < admittedTickGap)
+                if (TimeLeftOver < admittedTickGap ||
+                    (advancedTickCount != 0 && !double.IsPositiveInfinity(deadlineTimestamp) &&
+                     Stopwatch.GetTimestamp() >= deadlineTimestamp))
                 {
                     break;
                 }
@@ -200,6 +212,15 @@ namespace VMFramework.Timers
             }
 
             return advancedTickCount;
+        }
+
+        /// <summary>Sets the automatic Update work budget. Explicit advancement remains synchronous.</summary>
+        public void SetAutomaticUpdateBudget(TimeSpan budget)
+        {
+            if (budget <= TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(budget));
+
+            updateBudgetTimestampTicks = budget.TotalSeconds * Stopwatch.Frequency;
         }
         
         public void SetTickGap(double tickGap)

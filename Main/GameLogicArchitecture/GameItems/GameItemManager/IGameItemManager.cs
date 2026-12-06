@@ -20,5 +20,7 @@ namespace VMFramework.GameLogicArchitecture
         public void Return(IGameItem gameItem);
 
         public void PrewarmUntil(string id, int count);
+
+        public bool PrewarmOne(string id, int reserve);
     }
 }

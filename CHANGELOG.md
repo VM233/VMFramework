@@ -1,5 +1,16 @@
 # Changelog
 
+## [9.8.0] - 2026-12-07
+
+### Added
+
+- Allow consumers to give automatic logic-tick advancement a render-frame work budget, retaining complete unpaid steps.
+- Grow a game-item reserve by one fresh rental without taking already available items out of the pool.
+
+### Changed
+
+- Traverse priority-event groups without allocating a tree iterator for each dispatch. The collection preserves live membership, ordering, and invalidation.
+
 ## [9.7.3] - 2026-11-25
 
 ### Fixed

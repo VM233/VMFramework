@@ -48,6 +48,8 @@ namespace VMFramework.Timers
 
         public void SetTickGap(double tickGap);
 
+        public void SetAutomaticUpdateBudget(TimeSpan budget);
+
         public void StartTick();
 
         public void StopTick();
