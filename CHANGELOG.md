@@ -1,5 +1,9 @@
 # Changelog
 
+## [9.8.2] - 2026-12-10
+
+- Initialize legacy plural and conditional formatter names before Smart Strings registers the Editor preview formatters.
+
 ## [9.8.1] - 2026-12-10
 
 - Use Unity's managed assembly context for type discovery and mod loading.

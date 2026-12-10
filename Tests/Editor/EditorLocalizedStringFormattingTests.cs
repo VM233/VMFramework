@@ -110,11 +110,12 @@ namespace VMFramework.Editor.Tests
             Assert.That(settings.SelectedLocaleRequests, Is.Zero);
         }
 
-        [Test]
-        public void FormatsPackagePluralAndConditionalNames()
+        [TestCase("cond")]
+        [TestCase("conditional")]
+        public void FormatsPackagePluralAndConditionalNames(string conditionalName)
         {
             SetLocale("en-US");
-            var entry = table.AddEntry("Aliases", "{0:p:stack|stacks} {0:cond:>1?active|inactive}");
+            var entry = table.AddEntry("Aliases", "{0:p:stack|stacks} {0:" + conditionalName + ":>1?active|inactive}");
             entry.IsSmart = true;
             Assert.That(entry.GetLocalizedStringInEditor(locale, arguments: new object[] { 2 }),
                 Is.EqualTo("stacks active"));

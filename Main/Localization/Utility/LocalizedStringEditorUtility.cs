@@ -10,7 +10,6 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.Localization.Tables;
 #if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
 using Unity.SmartStrings;
-using Unity.SmartStrings.Core.Extensions;
 using Unity.SmartStrings.Extensions;
 using Unity.SmartStrings.PersistentVariables;
 #else
@@ -99,25 +98,22 @@ namespace VMFramework.Localization
         private static SmartFormatter CreateEditorFormatter()
         {
             var formatter = Smart.CreateDefaultSmartFormat();
-            formatter.AddExtensions(
-                new TableFormatterAlias<PluralLocalizationFormatter>("p", formatter.GetFormatterExtension<PluralLocalizationFormatter>()),
-                new TableFormatterAlias<ConditionalFormatter>("cond", formatter.GetFormatterExtension<ConditionalFormatter>()));
+            formatter.AddExtensions(new TablePluralFormatter(), new TableConditionalFormatter());
             return formatter;
         }
 
-        private sealed class TableFormatterAlias<T> : FormatterBase where T : IFormatter
+        private sealed class TablePluralFormatter : PluralLocalizationFormatter
         {
-            private readonly T formatter;
-            public override string DefaultName { get; }
+            public override string DefaultName => "p";
 
-            public TableFormatterAlias(string name, T formatter)
-            {
-                DefaultName = name;
-                this.formatter = formatter;
-                CanAutoDetect = false;
-            }
+            public TablePluralFormatter() => CanAutoDetect = false;
+        }
 
-            public override bool TryEvaluateFormat(IFormattingInfo info) => formatter.TryEvaluateFormat(info);
+        private sealed class TableConditionalFormatter : ConditionalFormatter
+        {
+            public override string DefaultName => "conditional";
+
+            public TableConditionalFormatter() => CanAutoDetect = false;
         }
 
         private sealed class PreviewVariables : IVariableGroup
