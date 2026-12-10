@@ -23,7 +23,13 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.modules.smartstrings",
+            "expression": "1.0.0",
+            "define": "VM_HAS_SMART_STRINGS"
+        }
+    ],
     "noEngineReferences": false,
     "optionalUnityReferences": [
         "TestAssemblies"

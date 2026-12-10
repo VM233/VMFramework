@@ -19,8 +19,7 @@ namespace VMFramework.Localization
         public static async Task<string> GetLocalizedTextAsync(this LocalizedString localizedString, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var initialization = LocalizationSettings.InitializationOperation;
-            Addressables.ResourceManager.Acquire(initialization);
+            var initialization = Addressables.ResourceManager.Acquire(LocalizationSettings.InitializationOperation);
             try
             {
                 await initialization.Task;
@@ -34,8 +33,7 @@ namespace VMFramework.Localization
             finally { Addressables.Release(initialization); }
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             bool? automaticRelease = null;
-            var operation = localizedString.GetLocalizedStringAsync();
-            Addressables.ResourceManager.Acquire(operation);
+            var operation = Addressables.ResourceManager.Acquire(localizedString.GetLocalizedStringAsync());
             bool failureSubscribed = false;
             void Failed(AsyncOperationHandle actual, Exception failure)
             {

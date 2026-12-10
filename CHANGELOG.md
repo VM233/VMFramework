@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.8.1] - 2026-12-10
+
+- Use Unity's managed assembly context for type discovery and mod loading.
+- Read native Sprite physics outlines in Unity 6.7 and honor the requested contour index.
+- Retain the acquired Addressables handles directly across asynchronous localization operations.
+- Use the built-in Smart Strings formatter for Editor previews in Unity 6.7 when enabled, with locale-aware formatting and an isolated parse tree.
+
 ## [9.8.0] - 2026-12-07
 
 ### Added

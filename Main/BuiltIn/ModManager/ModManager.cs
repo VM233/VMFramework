@@ -1,4 +1,3 @@
-using System.Reflection;
 using Sirenix.OdinInspector;
 using VMFramework.Core;
 using VMFramework.Procedure;
@@ -31,7 +30,11 @@ public class ModManager : ManagerBehaviour<ModManager>
 
             UnityEngine.Debug.LogWarning(filePath);
 
-            var assembly = Assembly.LoadFrom(filePath);
+#if UNITY_6000_6_OR_NEWER
+            var assembly = UnityEngine.Assemblies.CurrentAssemblies.LoadFromPath(filePath);
+#else
+            var assembly = System.Reflection.Assembly.LoadFrom(filePath);
+#endif
 
             var classType = assembly.GetType("TestMod.TestMod");
 

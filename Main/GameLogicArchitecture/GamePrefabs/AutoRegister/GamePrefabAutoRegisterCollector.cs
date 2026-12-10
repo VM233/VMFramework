@@ -21,7 +21,7 @@ namespace VMFramework.GameLogicArchitecture
                 }
             }
 
-            foreach (var staticClass in AppDomain.CurrentDomain.GetAssemblies().GetAllStaticClasses())
+            foreach (var staticClass in AssemblyUtility.GetLoadedAssemblies().GetAllStaticClasses())
             {
                 foreach (var fieldInfo in staticClass.GetFields())
                 {

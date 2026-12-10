@@ -7,9 +7,16 @@ using UnityEditor.Localization;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Pseudo;
 using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+using Unity.SmartStrings;
+using Unity.SmartStrings.Core.Extensions;
+using Unity.SmartStrings.Extensions;
+using Unity.SmartStrings.PersistentVariables;
+#else
 using UnityEngine.Localization.SmartFormat.Core.Formatting;
 using UnityEngine.Localization.SmartFormat.PersistentVariables;
-using UnityEngine.Localization.Tables;
+#endif
 using VMFramework.Core;
 using VMFramework.Core.Editor;
 using VMFramework.Core.Pools;
@@ -18,6 +25,10 @@ namespace VMFramework.Localization
 {
     public static class LocalizedStringEditorUtility
     {
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+        private static readonly SmartFormatter editorFormatter = CreateEditorFormatter();
+#endif
+
         public static string GetLocalizedStringInEditor(this LocalizedString localizedString,
             IList<object> arguments = null)
         {
@@ -43,11 +54,28 @@ namespace VMFramework.Localization
         }
 
         public static string GetLocalizedStringInEditor(this StringTableEntry entry, Locale locale,
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+            LocalizedString localVariables = null, IList<object> arguments = null)
+        {
+            return FormatEditorEntry(entry, locale,
+                localVariables == null ? null : new PreviewVariables(localVariables), arguments);
+        }
+
+        internal static string FormatEditorEntry(StringTableEntry entry, Locale locale,
+            IVariableGroup localVariables, IList<object> arguments = null)
+#else
             IVariableGroup localVariables = null, IList<object> arguments = null)
+#endif
         {
             string text;
             if (entry.IsSmart && !string.IsNullOrEmpty(entry.Value))
             {
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+                using var format = editorFormatter.Parser.ParseFormat(entry.Value);
+                if (localVariables != null)
+                    format.AdditionalData = new AdditionalFormatData { LocalVariables = localVariables };
+                text = editorFormatter.Format(locale.Formatter, format, arguments ?? System.Array.Empty<object>());
+#else
                 var formatter = LocalizationSettings.StringDatabase.SmartFormatter;
                 var cache = new FormatCache
                 {
@@ -57,6 +85,7 @@ namespace VMFramework.Localization
                 };
                 try { text = formatter.FormatWithCache(ref cache, entry.Value, locale.Formatter, arguments); }
                 finally { cache.Format.ReleaseToPool(); }
+#endif
             }
             else
             {
@@ -65,6 +94,59 @@ namespace VMFramework.Localization
             }
             return locale is PseudoLocale pseudo && !string.IsNullOrEmpty(text) ? pseudo.GetPseudoString(text) : text;
         }
+
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+        private static SmartFormatter CreateEditorFormatter()
+        {
+            var formatter = Smart.CreateDefaultSmartFormat();
+            formatter.AddExtensions(
+                new TableFormatterAlias<PluralLocalizationFormatter>("p", formatter.GetFormatterExtension<PluralLocalizationFormatter>()),
+                new TableFormatterAlias<ConditionalFormatter>("cond", formatter.GetFormatterExtension<ConditionalFormatter>()));
+            return formatter;
+        }
+
+        private sealed class TableFormatterAlias<T> : FormatterBase where T : IFormatter
+        {
+            private readonly T formatter;
+            public override string DefaultName { get; }
+
+            public TableFormatterAlias(string name, T formatter)
+            {
+                DefaultName = name;
+                this.formatter = formatter;
+                CanAutoDetect = false;
+            }
+
+            public override bool TryEvaluateFormat(IFormattingInfo info) => formatter.TryEvaluateFormat(info);
+        }
+
+        private sealed class PreviewVariables : IVariableGroup
+        {
+            private readonly LocalizedString reference;
+
+            public PreviewVariables(LocalizedString reference)
+            {
+                this.reference = reference;
+            }
+
+            public bool TryGetValue(string name, out IVariable value)
+            {
+                if (reference.TryGetValue(name, out var stored) && stored != null)
+                {
+                    value = new Variable<object>
+                    {
+                        Value = stored is LocalizedString nested
+                            ? nested.GetLocalizedStringInEditor()
+                            : stored.GetSourceValue(null)
+                    };
+                    return true;
+                }
+
+                value = null;
+                return false;
+            }
+        }
+#endif
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void SetDefaultKey(ref LocalizedString localizedString, TableReference tableReference, string key,

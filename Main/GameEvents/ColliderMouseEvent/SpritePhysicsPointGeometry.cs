@@ -15,7 +15,11 @@ namespace VMFramework.GameEvents
 
         public static SpritePhysicsPointGeometry Capture(Sprite sprite)
         {
+#if UNITY_6000_7_OR_NEWER
+            int pathCount = sprite.GetPhysicsOutlineCount();
+#else
             int pathCount = sprite.GetPhysicsShapeCount();
+#endif
             if (pathCount == 0)
                 throw new InvalidOperationException(
                     $"Sprite '{sprite.name}' has no physics shape for point selection.");
@@ -24,7 +28,11 @@ namespace VMFramework.GameEvents
             for (int pathIndex = 0; pathIndex < pathCount; pathIndex++)
             {
                 points.Clear();
+#if UNITY_6000_7_OR_NEWER
+                sprite.GetPhysicsOutline(pathIndex, points);
+#else
                 sprite.GetPhysicsShape(pathIndex, points);
+#endif
                 paths[pathIndex] = points.ToArray();
             }
             return new SpritePhysicsPointGeometry(paths);

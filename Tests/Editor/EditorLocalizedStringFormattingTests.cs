@@ -3,9 +3,14 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+using Unity.SmartStrings.Core.Formatting;
+using Unity.SmartStrings.PersistentVariables;
+#else
 using UnityEngine.Localization.SmartFormat.Core.Formatting;
 using UnityEngine.Localization.SmartFormat.Core.Settings;
 using UnityEngine.Localization.SmartFormat.PersistentVariables;
+#endif
 using UnityEngine.Localization.Tables;
 using VMFramework.Localization;
 
@@ -48,6 +53,22 @@ namespace VMFramework.Editor.Tests
             SetLocale(code);
             var entry = table.AddEntry("Typed", "{amount:0.0} / {0}");
             entry.IsSmart = true;
+#if UNITY_6000_7_OR_NEWER && VM_HAS_SMART_STRINGS
+            var amount = new FloatVariable { Value = 12.5f };
+            var variables = ScriptableObject.CreateInstance<VariablesGroupAsset>();
+            try
+            {
+                variables.Add("amount", amount);
+                Assert.That(LocalizedStringEditorUtility.FormatEditorEntry(entry, locale, variables, new object[] { 7 }), Is.EqualTo("12.5 / 7"));
+                amount.Value = 3.25f;
+                Assert.That(LocalizedStringEditorUtility.FormatEditorEntry(entry, locale, variables, new object[] { 9 }), Is.EqualTo("3.3 / 9"));
+                Assert.That(entry.FormatCache, Is.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(variables);
+            }
+#else
             var original = new FormatCache();
             entry.FormatCache = original;
             var amount = new FloatVariable { Value = 12.5f };
@@ -57,6 +78,7 @@ namespace VMFramework.Editor.Tests
             Assert.That(entry.GetLocalizedStringInEditor(locale, variables, new object[] { 9 }), Is.EqualTo("3.3 / 9"));
             Assert.That(entry.FormatCache, Is.SameAs(original));
             Assert.That(original.LocalVariables, Is.Null);
+#endif
             Assert.That(settings.InitializationRequests, Is.Zero);
             Assert.That(settings.SelectedLocaleRequests, Is.Zero);
         }
@@ -79,11 +101,23 @@ namespace VMFramework.Editor.Tests
             SetLocale("en-US");
             var entry = table.AddEntry("Missing", "{missing}");
             entry.IsSmart = true;
+#if !UNITY_6000_7_OR_NEWER || !VM_HAS_SMART_STRINGS
             settings.GetStringDatabase().SmartFormatter.Settings.FormatErrorAction = ErrorAction.ThrowError;
+#endif
             Assert.Throws<FormattingException>(() => entry.GetLocalizedStringInEditor(locale, new LocalizedString()));
             Assert.That(entry.FormatCache, Is.Null);
             Assert.That(settings.InitializationRequests, Is.Zero);
             Assert.That(settings.SelectedLocaleRequests, Is.Zero);
+        }
+
+        [Test]
+        public void FormatsPackagePluralAndConditionalNames()
+        {
+            SetLocale("en-US");
+            var entry = table.AddEntry("Aliases", "{0:p:stack|stacks} {0:cond:>1?active|inactive}");
+            entry.IsSmart = true;
+            Assert.That(entry.GetLocalizedStringInEditor(locale, arguments: new object[] { 2 }),
+                Is.EqualTo("stacks active"));
         }
 
         [Test]

@@ -13,7 +13,11 @@ namespace VMFramework.Core
         public static List<Vector2> GetPhysicsShape(this Sprite sprite, int shapeIndex)
         {
             var shapePoints = new List<Vector2>();
-            sprite.GetPhysicsShape(0, shapePoints);
+#if UNITY_6000_7_OR_NEWER
+            sprite.GetPhysicsOutline(shapeIndex, shapePoints);
+#else
+            sprite.GetPhysicsShape(shapeIndex, shapePoints);
+#endif
             return shapePoints;
         }
 

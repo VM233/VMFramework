@@ -21,7 +21,7 @@ namespace VMFramework.Procedure
             bool concreteOnly, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var assemblies = AppDomain.CurrentDomain.GetAssemblies();
+            var assemblies = AssemblyUtility.GetLoadedAssemblies();
             var result = new List<Type>();
             var slice = new InitializationWorkSlice();
             foreach (var assembly in assemblies)
