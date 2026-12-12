@@ -24,6 +24,18 @@ namespace VMFramework.Editor.Tests
         private StringTable table;
         private Locale locale;
 
+        [Test]
+        public void MissingProjectSettingsLeaveLocalizedNamesUnresolved()
+        {
+            if (UnityEditor.Localization.LocalizationEditorSettings.ActiveLocalizationSettings != null)
+                Assert.Ignore("This regression needs a project without a Localization Settings asset.");
+
+            var name = new LocalizedString("Shared names", "name");
+            Assert.That(name.GetLocalizedStringInEditor(), Is.Null);
+            Assert.That(settings.InitializationRequests, Is.Zero);
+            Assert.That(settings.SelectedLocaleRequests, Is.Zero);
+        }
+
         [SetUp]
         public void SetUp()
         {

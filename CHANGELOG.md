@@ -1,5 +1,9 @@
 # Changelog
 
+## [9.8.3] - 2026-12-12
+
+- Leave localized Editor names unresolved when the project has no Localization Settings asset. This lets dedicated servers open the Game Editor with shared game data.
+
 ## [9.8.2] - 2026-12-10
 
 - Initialize legacy plural and conditional formatter names before Smart Strings registers the Editor preview formatters.

@@ -42,7 +42,13 @@ namespace VMFramework.Localization
             if (locale == null)
             {
                 // ProjectLocale's runtime getter preloads Locales. Read the authoring field instead.
-                using var settings = new SerializedObject(LocalizationEditorSettings.ActiveLocalizationSettings);
+                var active = LocalizationEditorSettings.ActiveLocalizationSettings;
+                if (active == null)
+                {
+                    // A dedicated server can share localized descriptors without a project locale.
+                    return null;
+                }
+                using var settings = new SerializedObject(active);
                 var code = settings.FindProperty("m_ProjectLocaleIdentifier").FindPropertyRelative("m_Code").stringValue;
                 locale = LocalizationEditorSettings.GetLocale(new LocaleIdentifier(code));
             }
